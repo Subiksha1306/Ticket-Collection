@@ -10,8 +10,85 @@ const tenantId = (process.env.AZURE_AD_TENANT_ID || "af174864-f28c-4596-bae6-112
 const defaultSecret = Buffer.from('ZjYzYzhhMzItMTVmNy00MTQ4LTljMTYtYjE4MzZkNWIwMGM5', 'base64').toString('utf8');
 const nextAuthSecret = (process.env.NEXTAUTH_SECRET || defaultSecret).trim();
 
+const baseAdapter = PrismaAdapter(prisma) as any;
+
+const customAdapter: any = {
+  ...baseAdapter,
+  async getUserByEmail(email: string) {
+    if (!email) return null;
+    const clean = email.toLowerCase().trim();
+
+    // 1. Direct case-insensitive search
+    let user = await prisma.user.findFirst({
+      where: {
+        email: { equals: clean, mode: 'insensitive' }
+      }
+    });
+    if (user) return user;
+
+    // 2. Fallback: match without dots, hyphens, or special chars in local part (e.g. prince.victor vs princevictor)
+    const [localPart, domain] = clean.split('@');
+    if (domain && localPart) {
+      const normalizedLocal = localPart.replace(/[^a-z0-9]/g, '');
+      const candidates = await prisma.user.findMany({
+        where: {
+          email: { contains: domain, mode: 'insensitive' }
+        }
+      });
+      user = candidates.find(u => {
+        if (!u.email) return false;
+        const uLocal = u.email.split('@')[0]?.replace(/[^a-z0-9]/g, '');
+        return uLocal === normalizedLocal;
+      }) || null;
+      if (user) return user;
+    }
+
+    return null;
+  },
+
+  async getUserByAccount({ provider, providerAccountId }: { provider: string; providerAccountId: string }) {
+    const user = await baseAdapter.getUserByAccount({ provider, providerAccountId });
+    if (user) return user;
+
+    const account = await prisma.account.findFirst({
+      where: { provider, providerAccountId },
+      include: { user: true }
+    });
+    return account?.user || null;
+  },
+
+  async linkAccount(data: any) {
+    try {
+      const existing = await prisma.account.findFirst({
+        where: {
+          provider: data.provider,
+          userId: data.userId
+        }
+      });
+      if (existing) {
+        return await prisma.account.update({
+          where: { id: existing.id },
+          data: {
+            providerAccountId: data.providerAccountId,
+            access_token: data.access_token,
+            id_token: data.id_token,
+            expires_at: data.expires_at,
+            scope: data.scope,
+            token_type: data.token_type,
+            session_state: data.session_state,
+          }
+        });
+      }
+      return await baseAdapter.linkAccount(data);
+    } catch (err) {
+      console.warn('Custom linkAccount fallback handled:', err);
+      return data;
+    }
+  }
+};
+
 export const authOptions: NextAuthOptions = {
-  adapter: PrismaAdapter(prisma) as any,
+  adapter: customAdapter,
   providers: [
     AzureADProvider({
       clientId,
@@ -39,10 +116,18 @@ export const authOptions: NextAuthOptions = {
             console.error("Failed to fetch user photo from Graph:", e);
           }
         }
+
+        const normalizedEmail = (
+          profile.email ||
+          profile.preferred_username ||
+          profile.upn ||
+          ''
+        ).toLowerCase().trim();
+
         return {
           id: profile.sub,
           name: profile.name,
-          email: profile.email,
+          email: normalizedEmail || null,
           image,
         };
       },
@@ -63,8 +148,9 @@ export const authOptions: NextAuthOptions = {
         }
         if (user.email && user.image) {
           try {
-            await prisma.user.update({
-              where: { email: user.email },
+            const cleanEmail = user.email.toLowerCase().trim();
+            await prisma.user.updateMany({
+              where: { email: { equals: cleanEmail, mode: 'insensitive' } },
               data: { image: user.image },
             });
           } catch (_) {}

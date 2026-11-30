@@ -11,6 +11,25 @@ export default function LoginFormCard() {
   const [rememberMe, setRememberMe] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const error = params.get('error');
+      if (error) {
+        if (error === 'OAuthAccountNotLinked') {
+          setErrorMessage('This Microsoft account email is linked to an existing profile. Please sign in using your official @techxle.com account.');
+        } else if (error === 'OAuthSignin' || error === 'OAuthCallback') {
+          setErrorMessage('Microsoft authentication encountered a temporary glitch. Please try again.');
+        } else if (error === 'AccessDenied') {
+          setErrorMessage('Access was denied by Microsoft Entra ID. Please ensure you are signing in with your @techxle.com account.');
+        } else {
+          setErrorMessage(`Authentication notice (${error}). Please click Continue with Microsoft.`);
+        }
+      }
+    } catch (_) {}
+  }, []);
 
   useEffect(() => {
     try {
@@ -44,14 +63,19 @@ export default function LoginFormCard() {
 
   const handleMicrosoftLogin = async () => {
     setLoading(true);
+    setErrorMessage(null);
     await signIn('azure-ad', { callbackUrl: '/' });
   };
 
   const handleManualSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    // Corporate policy enforces Microsoft Azure AD SSO
-    await signIn('azure-ad', { callbackUrl: '/' });
+    setErrorMessage(null);
+    const cleanEmail = email.trim().toLowerCase();
+    await signIn('azure-ad', {
+      callbackUrl: '/',
+      ...(cleanEmail ? { login_hint: cleanEmail } : {}),
+    });
   };
 
   return (
@@ -113,6 +137,19 @@ export default function LoginFormCard() {
             <p className="text-sm text-slate-500 dark:text-slate-400 mb-8 leading-relaxed">
               Welcome back to ImpactX. Please enter your credentials or authenticate via Microsoft SSO.
             </p>
+
+            {/* Error Notification Banner */}
+            {errorMessage && (
+              <div className="mb-6 p-4 rounded-2xl bg-amber-50/90 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/60 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-3 shadow-xs animate-in fade-in">
+                <svg className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                </svg>
+                <div className="flex-1">
+                  <p className="font-semibold text-amber-950 dark:text-amber-100">Sign-In Notice</p>
+                  <p className="mt-0.5 leading-relaxed">{errorMessage}</p>
+                </div>
+              </div>
+            )}
 
             {/* Microsoft SSO Primary Button */}
             <button
