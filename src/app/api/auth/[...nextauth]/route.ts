@@ -143,9 +143,6 @@ export const authOptions: NextAuthOptions = {
   callbacks: {
     async jwt({ token, user }) {
       if (user) {
-        if (user.image) {
-          token.picture = user.image;
-        }
         if (user.email && user.image) {
           try {
             const cleanEmail = user.email.toLowerCase().trim();
@@ -156,14 +153,23 @@ export const authOptions: NextAuthOptions = {
           } catch (_) {}
         }
       }
+      // Never embed large base64 data URIs or oversized strings in the JWT cookie
+      // (a ~20KB base64 photo pushes the Cookie header over 16KB and triggers HTTP 431).
+      if (
+        typeof token.picture === 'string' &&
+        (token.picture.startsWith('data:') || token.picture.length > 512)
+      ) {
+        delete token.picture;
+      }
       return token;
     },
     async session({ session, token }) {
       if (session.user) {
         (session.user as any).id = token.sub;
-        if (token.picture) {
-          session.user.image = token.picture as string;
-        }
+        session.user.image =
+          typeof token.picture === 'string' && !token.picture.startsWith('data:')
+            ? token.picture
+            : null;
       }
       return session;
     },
