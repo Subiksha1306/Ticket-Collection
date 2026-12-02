@@ -6,10 +6,6 @@ import TechxleAsciiLogo from '@/components/ui/TechxleAsciiLogo';
 
 export default function LoginFormCard() {
   const [loading, setLoading] = useState(false);
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [rememberMe, setRememberMe] = useState(true);
-  const [showPassword, setShowPassword] = useState(false);
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -67,17 +63,6 @@ export default function LoginFormCard() {
     await signIn('azure-ad', { callbackUrl: '/' });
   };
 
-  const handleManualSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoading(true);
-    setErrorMessage(null);
-    const cleanEmail = email.trim().toLowerCase();
-    await signIn('azure-ad', {
-      callbackUrl: '/',
-      ...(cleanEmail ? { login_hint: cleanEmail } : {}),
-    });
-  };
-
   return (
     <div className="relative w-full max-w-5xl mx-auto">
       {/* Top Bar with Theme Toggle */}
@@ -120,9 +105,9 @@ export default function LoginFormCard() {
         {/* Specular Edge Highlights */}
         <div className="absolute inset-0 pointer-events-none rounded-[32px] ring-1 ring-inset ring-white/60 dark:ring-white/10 z-30" />
 
-        {/* LEFT COLUMN: Clean Sign-In Form */}
+        {/* LEFT COLUMN: Clean Sign-In Card */}
         <div className="w-full lg:w-[48%] p-8 sm:p-12 flex flex-col justify-between relative z-20">
-          <div>
+          <div className="my-auto py-4">
             {/* Sparkle / Asterisk Badge */}
             <div className="w-10 h-10 rounded-2xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 flex items-center justify-center mb-6 shadow-md shadow-slate-900/10">
               <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
@@ -135,7 +120,7 @@ export default function LoginFormCard() {
               Sign In
             </h1>
             <p className="text-sm text-slate-500 dark:text-slate-400 mb-8 leading-relaxed">
-              Welcome back to ImpactX. Please enter your credentials or authenticate via Microsoft SSO.
+              Welcome back to ImpactX. Please authenticate with your Techxle Microsoft account to continue.
             </p>
 
             {/* Error Notification Banner */}
@@ -156,7 +141,7 @@ export default function LoginFormCard() {
               type="button"
               onClick={handleMicrosoftLogin}
               disabled={loading}
-              className="w-full group flex items-center justify-center gap-3 py-3.5 px-5 rounded-2xl bg-white dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700/80 text-slate-800 dark:text-white font-semibold text-sm shadow-[0_2px_8px_rgba(0,0,0,0.04)] hover:shadow-md hover:border-slate-300 dark:hover:border-slate-600 transition-all active:scale-[0.99] disabled:opacity-60 disabled:cursor-not-allowed"
+              className="w-full group flex items-center justify-center gap-3 py-3.5 px-5 rounded-2xl bg-white dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700/80 text-slate-800 dark:text-white font-semibold text-sm shadow-[0_2px_8px_rgba(0,0,0,0.04)] hover:shadow-md hover:border-slate-300 dark:hover:border-slate-600 transition-all active:scale-[0.99] disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
             >
               {/* Microsoft Official Quad Logo */}
               <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
@@ -167,98 +152,6 @@ export default function LoginFormCard() {
               </svg>
               <span>{loading ? 'Connecting to Microsoft...' : 'Continue with Microsoft'}</span>
             </button>
-
-            {/* Subtle Divider */}
-            <div className="flex items-center gap-4 my-6">
-              <div className="h-px flex-1 bg-slate-200/80 dark:bg-slate-800" />
-              <span className="text-[11px] font-mono tracking-wider text-slate-400 uppercase">
-                or sign in with email
-              </span>
-              <div className="h-px flex-1 bg-slate-200/80 dark:bg-slate-800" />
-            </div>
-
-            {/* Form Fields */}
-            <form onSubmit={handleManualSubmit} className="space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                  Email Address
-                </label>
-                <div className="relative">
-                  <input
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="name@techxle.com"
-                    className="w-full px-4 py-3 rounded-xl bg-slate-50/80 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/80 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#3d5a8c]/30 focus:border-[#3d5a8c] transition-all"
-                  />
-                  <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400">
-                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M16 12a4 4 0 10-8 0 4 4 0 008 0zm0 0v1.5a2.5 2.5 0 005 0V12a9 9 0 10-9 9m4.5-1.206a8.959 8.959 0 01-4.5 1.207" />
-                    </svg>
-                  </span>
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                  Password
-                </label>
-                <div className="relative">
-                  <input
-                    type={showPassword ? 'text' : 'password'}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="••••••••••••"
-                    className="w-full px-4 py-3 rounded-xl bg-slate-50/80 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/80 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#3d5a8c]/30 focus:border-[#3d5a8c] transition-all pr-10"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors"
-                  >
-                    {showPassword ? (
-                      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18" />
-                      </svg>
-                    ) : (
-                      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                      </svg>
-                    )}
-                  </button>
-                </div>
-              </div>
-
-              {/* Remember me & Forgot */}
-              <div className="flex items-center justify-between text-xs pt-1">
-                <label className="flex items-center gap-2 cursor-pointer text-slate-600 dark:text-slate-400 select-none">
-                  <input
-                    type="checkbox"
-                    checked={rememberMe}
-                    onChange={(e) => setRememberMe(e.target.checked)}
-                    className="w-3.5 h-3.5 rounded text-[#3d5a8c] focus:ring-[#3d5a8c]/30 border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"
-                  />
-                  <span>Remember for 30 days</span>
-                </label>
-                <button
-                  type="button"
-                  onClick={handleMicrosoftLogin}
-                  className="font-medium text-[#3d5a8c] dark:text-sky-400 hover:underline"
-                >
-                  Need help?
-                </button>
-              </div>
-
-              {/* Submit Pill Button */}
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full mt-2 py-3.5 rounded-2xl bg-slate-900 hover:bg-black dark:bg-white dark:hover:bg-slate-100 dark:text-slate-900 text-white font-semibold text-sm shadow-md hover:shadow-lg transition-all active:scale-[0.99] disabled:opacity-50"
-              >
-                {loading ? 'Authenticating...' : 'Sign In'}
-              </button>
-            </form>
           </div>
 
           {/* Security badge at bottom */}
