@@ -5,6 +5,7 @@ import SettingsForm from '@/components/SettingsForm';
 import HallOfFameForm from '@/components/HallOfFameForm';
 import ExportForm from '@/components/ExportForm';
 import AdminMonthPicker from '@/components/AdminMonthPicker';
+import MonthlyReminderCard from '@/components/MonthlyReminderCard';
 
 export default async function AdminPage({
   searchParams,
@@ -74,6 +75,11 @@ export default async function AdminPage({
       {/* Hall of Fame Management */}
       <section>
         <HallOfFameForm />
+      </section>
+
+      {/* Monthly Reminder Email */}
+      <section>
+        <MonthlyReminderCard />
       </section>
 
       {/* Settings & Export */}

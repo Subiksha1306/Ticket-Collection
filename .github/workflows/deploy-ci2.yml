@@ -103,6 +103,11 @@ jobs:
           AZURE_AD_TENANT_ID: ${{ secrets.AZURE_AD_TENANT_ID }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL || secrets.VITE_SUPABASE_URL || 'https://htbkrfvxnsnucarwfarg.supabase.co' }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imh0YmtyZnZ4bnNudWNhcndmYXJnIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc4NjQzMTgzMywiZXhwIjoyMTAyMDA3ODMzfQ.-0lPzWsahVjZJMLufexq0PUMn4M_mlWMVvxTWCSZQSM' }}
+          MAIL_FROM: ${{ vars.MAIL_FROM || secrets.MAIL_FROM }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          RESEND_FROM: ${{ vars.RESEND_FROM || secrets.RESEND_FROM }}
+          REMINDER_WEBHOOK_URL: ${{ secrets.REMINDER_WEBHOOK_URL }}
+          REMINDER_RECIPIENT_EMAIL: ${{ vars.REMINDER_RECIPIENT_EMAIL || secrets.REMINDER_RECIPIENT_EMAIL }}
         run: |
           set -euo pipefail
           RG="${AZURE_RESOURCE_GROUP:-rg-envora-ci}"
@@ -127,6 +132,11 @@ jobs:
           [[ -n "${AZURE_AD_TENANT_ID:-}" ]] && SETTINGS+=("AZURE_AD_TENANT_ID=$AZURE_AD_TENANT_ID")
           [[ -n "${SUPABASE_URL:-}" ]] && SETTINGS+=("SUPABASE_URL=$SUPABASE_URL")
           [[ -n "${SUPABASE_SERVICE_ROLE_KEY:-}" ]] && SETTINGS+=("SUPABASE_SERVICE_ROLE_KEY=$SUPABASE_SERVICE_ROLE_KEY")
+          [[ -n "${MAIL_FROM:-}" ]] && SETTINGS+=("MAIL_FROM=$MAIL_FROM")
+          [[ -n "${RESEND_API_KEY:-}" ]] && SETTINGS+=("RESEND_API_KEY=$RESEND_API_KEY")
+          [[ -n "${RESEND_FROM:-}" ]] && SETTINGS+=("RESEND_FROM=$RESEND_FROM")
+          [[ -n "${REMINDER_WEBHOOK_URL:-}" ]] && SETTINGS+=("REMINDER_WEBHOOK_URL=$REMINDER_WEBHOOK_URL")
+          [[ -n "${REMINDER_RECIPIENT_EMAIL:-}" ]] && SETTINGS+=("REMINDER_RECIPIENT_EMAIL=$REMINDER_RECIPIENT_EMAIL")
 
           # Push app runtime settings into Azure App Service
           az webapp config appsettings set \

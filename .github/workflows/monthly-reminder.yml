@@ -1,0 +1,63 @@
+name: Monthly Reminder Email (20th)
+
+on:
+  schedule:
+    # Runs at 09:00 IST (03:30 UTC) on the 20th of every month
+    - cron: '30 3 20 * *'
+  workflow_dispatch:
+    inputs:
+      month:
+        description: 'Target month (YYYY-MM). Leave empty for current month.'
+        required: false
+        default: ''
+      to:
+        description: 'Recipient email override (defaults to Raja)'
+        required: false
+        default: 'raja.simman@techxle.com'
+      preview:
+        description: 'Preview only without sending email (true/false)'
+        required: false
+        default: 'false'
+
+jobs:
+  send-monthly-reminder:
+    name: Run & Send Monthly Reminder Counts
+    if: github.repository == 'techxle/ticket-tool-impactx' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    environment: dev
+
+    steps:
+      - name: Trigger Monthly Reminder Endpoint
+        env:
+          APP_URL: ${{ vars.NEXTAUTH_URL || secrets.NEXTAUTH_URL || 'https://ticket-tool-impactx.azurewebsites.net' }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          INPUT_MONTH: ${{ inputs.month }}
+          INPUT_TO: ${{ inputs.to }}
+          INPUT_PREVIEW: ${{ inputs.preview }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${CRON_SECRET:-}" ]]; then
+            echo "Missing CRON_SECRET secret in environment." >&2
+            exit 1
+          fi
+
+          PAYLOAD=$(node -e '
+            const payload = {};
+            if (process.env.INPUT_MONTH) payload.month = process.env.INPUT_MONTH;
+            if (process.env.INPUT_TO) payload.to = process.env.INPUT_TO;
+            if (process.env.INPUT_PREVIEW === "true") payload.preview = true;
+            process.stdout.write(JSON.stringify(payload));
+          ')
+
+          HTTP_CODE=$(curl -sS -o response.json -w "%{http_code}" \
+            -X POST "${APP_URL%/}/api/cron/monthly-reminder" \
+            -H "Authorization: Bearer ${CRON_SECRET}" \
+            -H "Content-Type: application/json" \
+            -d "$PAYLOAD")
+
+          cat response.json
+          echo ""
+          if [[ "$HTTP_CODE" -lt 200 || "$HTTP_CODE" -ge 300 ]]; then
+            echo "Monthly reminder request failed with HTTP $HTTP_CODE" >&2
+            exit 1
+          fi
